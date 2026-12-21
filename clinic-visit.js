@@ -353,31 +353,41 @@ const medicineProducts = [
   {
     aliases: ['ディフェリン', 'アダパレン'],
     names: ['ディフェリンゲル0.1%'],
-    description: 'アダパレンを含むにきびの塗り薬です。妊娠中または妊娠の可能性がある方は使用できません。',
+    effect: 'にきびの原因になる毛穴のつまりを改善する塗り薬です。',
+    usage: '通常は1日1回、寝る前に顔を洗ってから、指示された部分に塗ります。目や唇のまわりは避けてください。',
+    caution: '妊娠中、または妊娠の可能性がある方は使えません。使い始めに乾燥したり、ヒリヒリしたりすることがあります。刺激が強いときは処方元に相談してください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699711Q1027_2_03'
   },
   {
     aliases: ['ベピオ', '過酸化ベンゾイル', 'カサンカベンゾイル'],
     names: ['ベピオゲル2.5%', 'ベピオローション2.5%'],
-    description: '過酸化ベンゾイルを含むにきびの塗り薬です。刺激や赤みが気になるときは処方元に相談してください。',
+    effect: 'にきびの原因になる菌を減らし、毛穴のつまりを改善する塗り薬です。',
+    usage: '通常は1日1回、顔を洗ったあと、指示された部分に塗ります。目や唇につかないようにしましょう。',
+    caution: '髪や衣類につくと色が抜けることがあります。強い刺激があるときや、赤み・腫れが広がるときは使用をやめて処方元に連絡してください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699712Q1021_1_13'
   },
   {
     aliases: ['ヒルドイド', 'ヘパリン類似物質', 'ヘパリンルイジブッシツ'],
     names: ['ヒルドイドソフト軟膏0.3%', 'ヒルドイドクリーム0.3%', 'ヒルドイドローション0.3%', 'ヒルドイドフォーム0.3%'],
-    description: 'ヘパリン類似物質を含む塗り薬です。皮膚が乾燥する皮脂欠乏症などに使われます。',
+    effect: '乾燥した皮膚にうるおいを保つ塗り薬です。しもやけなどにも使われます。',
+    usage: '薬袋に書かれた回数に合わせて、指示された部分にやさしくのばします。',
+    caution: '傷口に直接塗るのは避けてください。血友病など、出血が止まりにくい病気がある方は、使う前に医師や薬剤師に伝えてください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/04987213111098'
   },
   {
     aliases: ['アレグラ', 'フェキソフェナジン', 'フェキソフェナジン塩酸塩'],
     names: ['アレグラ錠30mg', 'アレグラ錠60mg'],
-    description: 'フェキソフェナジン塩酸塩を含む飲み薬です。じんましんや湿疹に伴うかゆみ、アレルギー性鼻炎などに使われます。',
+    effect: 'じんましんや湿疹のかゆみ、アレルギーによる鼻水やくしゃみを和らげる飲み薬です。',
+    usage: '通常は1日2回飲みます。年齢などによって飲む量が変わるので、1回に何錠飲むかは薬袋を確認してください。',
+    caution: '胃薬の中には、一緒に飲むとこの薬が効きにくくなるものがあります。胃薬を使っている方は、飲むタイミングを薬剤師に確認してください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/4490023F1024_1?user=2'
   },
   {
     aliases: ['リンデロン', 'ベタメタゾン吉草酸エステル'],
     names: ['リンデロン-V軟膏0.12%', 'リンデロン-Vクリーム0.12%'],
-    description: 'ベタメタゾン吉草酸エステルを含むステロイドの塗り薬です。湿疹・皮膚炎などの炎症を抑えます。',
+    effect: '湿疹などで皮膚が赤くなったり、かゆくなったりしたときに、炎症を抑えるステロイドの塗り薬です。',
+    usage: '医師に言われた場所に、薬袋に書かれた回数だけ塗ります。',
+    caution: '別の発疹に自分の判断で使うのは避けてください。塗ってもよくならないときや悪化したときは、使用をやめて処方元に相談してください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/2646701M2156_2?user=2'
   }
 ];
@@ -470,10 +480,32 @@ function renderMedicine(host, name, choose) {
       return;
     }
   }
-  guideLine(host, product ? product.description + ' 使い方は薬袋の指示をご確認ください。'
-    : '薬袋と同じ名前・剤形・規格を入力してください。候補にない薬は、下の公式検索で「一般名・販売名」に薬名を入力すると調べられます。');
-  guideLink(host, product ? 'この薬の効能・注意事項を見る（PMDA）' : '医療用医薬品を検索（PMDA）',
-    product?.url || 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
+  if (!product) {
+    guideLine(host, 'この名前のお薬の説明はまだありません。薬袋に書かれた名前で検索できます。');
+    guideLink(host, '医療用医薬品を検索（PMDA）', 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
+    return;
+  }
+  const card = document.createElement('section');
+  card.className = 'input-guide medicine-guide';
+  const heading = document.createElement('h3');
+  heading.textContent = product.names.find(label => normalizeMedicine(label) === input);
+  card.append(heading);
+  const summary = document.createElement('dl');
+  for (const [question, answer] of [
+    ['何に効く？', product.effect],
+    ['どう使う？', product.usage],
+    ['何に気をつける？', product.caution]
+  ]) {
+    const term = document.createElement('dt');
+    term.textContent = question;
+    const detail = document.createElement('dd');
+    detail.textContent = answer;
+    summary.append(term, detail);
+  }
+  card.append(summary);
+  guideLine(card, 'あなたに合った量・回数・期間は、薬袋や医師・薬剤師の説明を確認してください。');
+  guideLink(card, 'この薬の詳しい情報（PMDA）', product.url);
+  host.append(card);
 }
 
 const appearanceNotes = {
