@@ -205,7 +205,21 @@ function showVisitRecords(kind, host) {
   date.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const status = panel.querySelector('.record-status');
   const list = panel.querySelector('.record-list');
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('[type="submit"]');
+  if (medicine) {
+    const preview = document.createElement('div');
+    preview.setAttribute('aria-live', 'polite');
+    form.elements.title.closest('label').after(preview);
+    form.elements.title.setAttribute('list', 'medicine-names');
+    const names = document.createElement('datalist');
+    names.id = 'medicine-names';
+    for (const product of medicineProducts) {
+      for (const name of product.names) names.append(new Option(name, name));
+    }
+    form.append(names);
+    form.elements.title.oninput = () => renderMedicine(preview, form.elements.title.value);
+    form.onreset = () => preview.replaceChildren();
+  }
   const viewButtons = panel.querySelectorAll('[data-view]');
   viewButtons.forEach(button => {
     button.onclick = () => {
@@ -261,6 +275,16 @@ function showVisitRecords(kind, host) {
           button.disabled = false;
         }
       };
+      if (!feedback) {
+        const guide = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = medicine ? 'この薬について' : '症状の解説・写真を確認';
+        const body = document.createElement('div');
+        guide.append(summary, body);
+        entry.querySelector('.plan-actions').before(guide);
+        if (medicine) renderMedicine(body, record.title);
+        else renderSkinGuide(body, record);
+      }
       list.append(entry);
     }
   }
@@ -296,4 +320,117 @@ function showVisitRecords(kind, host) {
       submit.disabled = false;
     }
   };
+}
+
+const medicineProducts = [
+  {
+    names: ['ヒルドイドソフト軟膏0.3%', 'ヒルドイドクリーム0.3%', 'ヒルドイドローション0.3%', 'ヒルドイドフォーム0.3%'],
+    description: 'ヘパリン類似物質を含む塗り薬です。皮膚が乾燥する皮脂欠乏症などに使われます。',
+    url: 'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/04987213111098'
+  },
+  {
+    names: ['アレグラ錠30mg', 'アレグラ錠60mg'],
+    description: 'フェキソフェナジン塩酸塩を含む飲み薬です。じんましんや湿疹に伴うかゆみ、アレルギー性鼻炎などに使われます。',
+    url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/4490023F1024_1?user=2'
+  },
+  {
+    names: ['リンデロン-V軟膏0.12%', 'リンデロン-Vクリーム0.12%'],
+    description: 'ベタメタゾン吉草酸エステルを含むステロイドの塗り薬です。湿疹・皮膚炎などの炎症を抑えます。',
+    url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/2646701M2156_2?user=2'
+  }
+];
+
+function guideLine(parent, text) {
+  const line = document.createElement('p');
+  line.textContent = text;
+  parent.append(line);
+  return line;
+}
+
+function guideLink(parent, label, href) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.textContent = label;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  parent.append(link);
+}
+
+function renderMedicine(host, name) {
+  host.replaceChildren();
+  if (!name?.trim()) return;
+  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\s/g, '').replace(/[−‐–]/g, '-');
+  const product = medicineProducts.find(item => item.names.some(label => normalize(label) === normalize(name)));
+  guideLine(host, product ? product.description + ' 使い方は薬袋の指示をご確認ください。'
+    : '薬袋と同じ名前・剤形・規格を入力してください。候補にない薬は、下の公式検索で「一般名・販売名」に薬名を入力すると調べられます。');
+  guideLink(host, product ? 'この薬の効能・注意事項を見る（PMDA）' : '医療用医薬品を検索（PMDA）',
+    product?.url || 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
+}
+
+const appearanceNotes = {
+  flaky: '表面に粉や皮むけが見える場合は、こすったり、皮をむいたりせず、いつから続くかを記録しましょう。',
+  bumps: '盛り上がりが見える場合は、つぶさず、数や広がりの変化を診察で伝えましょう。',
+  blister: '水ぶくれのように見える場合は、つぶさず、早めに医療機関に相談してください。',
+  unclear: '写真から特徴を絞れません。部位全体と気になる部分を自然な明るさで撮ると、診察で経過を伝えやすくなります。'
+};
+
+function renderSkinGuide(host, record) {
+  const memo = [record.title, record.note].join(' ');
+  guideLine(host, '記録した言葉に関連する一般的なケアです。病名や重症度の判断には診察が必要です。');
+  if (/かゆ|痒|乾燥|カサカサ|かさかさ/.test(memo)) {
+    guideLine(host, '乾燥・かゆみがあるときは、洗うときに強くこすらず、乾燥する部分の保湿について相談しましょう。');
+    guideLink(host, 'スキンケアの解説（日本皮膚科学会）', 'https://qa.dermatol.or.jp/qa1/q24.html');
+  }
+  if (/水ぶくれ|水疱|水泡/.test(memo)) guideLine(host, appearanceNotes.blister);
+  if (/ぶつぶつ|ブツブツ|ぽつぽつ|ポツポツ/.test(memo)) guideLine(host, appearanceNotes.bumps);
+  guideLine(host, '発疹が急に広がる、痛みや発熱を伴う場合は早めに受診してください。発疹とともに今まさに息苦しい、飲み込みにくい場合は119番に連絡してください。');
+  guideLink(host, '発疹の受診目安（米国皮膚科学会・英語）', 'https://www.aad.org/public/everyday-care/itchy-skin/rash/rash-101');
+  for (const [index, photo] of (record.photos || []).entries()) {
+    const label = document.createElement('label');
+    label.textContent = '写真' + (index + 1) + 'の見た目 ';
+    const select = document.createElement('select');
+    select.add(new Option('特徴を選ぶ', ''));
+    for (const [key, text] of Object.entries({flaky:'粉ふき・皮むけ', bumps:'ぶつぶつ', blister:'水ぶくれのよう', unclear:'よくわからない'})) {
+      select.add(new Option(text, key));
+    }
+    label.append(select);
+    const row = document.createElement('p');
+    row.append(label);
+    host.append(row);
+    const result = guideLine(host, '');
+    result.setAttribute('role', 'status');
+    select.onchange = () => { result.textContent = appearanceNotes[select.value] || ''; };
+    const model = globalThis.LanguageModel;
+    const options = {expectedInputs:[{type:'text', languages:['en']}, {type:'image'}], expectedOutputs:[{type:'text', languages:['en']}]};
+    if (!model?.availability) continue;
+    model.availability(options).then(state => {
+      if (state === 'unavailable') return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '端末のAIで写真の特徴を確認';
+      row.append(button);
+      button.onclick = async () => {
+        button.disabled = true;
+        select.disabled = true;
+        result.textContent = '端末内で写真を確認中です。初回はモデルの準備に時間がかかります。';
+        let session;
+        try {
+          session = await model.create(options);
+          const raw = await session.prompt([{role:'user', content:[
+            {type:'text', value:'Describe visible surface appearance only. Choose flaky, bumps, blister, or unclear. Use unclear for non-skin, low quality or uncertainty. Do not diagnose.'},
+            {type:'image', value:photo}
+          ]}], {responseConstraint:{type:'object', properties:{feature:{type:'string', enum:Object.keys(appearanceNotes)}}, required:['feature']}});
+          const feature = JSON.parse(raw).feature;
+          select.value = Object.hasOwn(appearanceNotes, feature) ? feature : 'unclear';
+          result.textContent = '写真からの候補です。実際の見た目に合わせて選び直せます。' + appearanceNotes[select.value];
+        } catch {
+          result.textContent = '写真を自動で確認できませんでした。見た目の特徴を選んでください。';
+        } finally {
+          session?.destroy();
+          select.disabled = false;
+          button.disabled = false;
+        }
+      };
+    }).catch(() => {});
+  }
 }
