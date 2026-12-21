@@ -102,17 +102,30 @@
 .app { max-width:540px; }
 .header { padding:18px 20px 12px; }
 .clinic { font-size:13px; }
-.wait-card { padding:18px; }
+.wait-card {
+  padding:18px; background:var(--white); color:var(--ink);
+  border:1px solid #e6ded0; box-shadow:0 8px 24px #403a1c0b;
+}
+.wait-card::after { display:none; }
 .wait-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.wait-label { margin:0; font-size:17px; letter-spacing:0; }
-.wait-summary { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center; margin-top:16px; }
-.wait-caption { font-size:13px; color:#f0f7ed; }
-.wait-time { margin:6px 0 0; gap:4px; }
-.wait-time strong { font-size:clamp(32px,10vw,48px); }
-.wait-count { border-inline-start:1px solid #ffffff50; padding-inline-start:12px; }
-.wait-count strong { display:block; margin-top:6px; font-size:clamp(20px,5.5vw,30px); }
-.updated { font-size:12px; }
-.wait-alert-button { width:100%; }
+.wait-label { margin:0; font-size:17px; letter-spacing:0; color:var(--ink); }
+.wait-card .demo-tag { background:#f3ecdf; color:#6a5536; font-size:12px; white-space:nowrap; }
+.wait-summary {
+  margin-top:14px; padding:16px 14px 12px; text-align:center;
+  border-radius:16px; background:#eaf3e8; color:#28543f;
+}
+.wait-time { justify-content:center; margin:0 0 14px; gap:6px; }
+.wait-time strong { font-size:clamp(44px,12vw,64px); font-variant-numeric:tabular-nums; }
+.wait-time span { font-size:18px; }
+.wait-count {
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  border-top:1px solid #cddfcd; padding-top:10px;
+}
+.wait-caption { font-size:14px; }
+.wait-count strong { font-size:20px; font-variant-numeric:tabular-nums; }
+.wait-card .updated { color:var(--muted); font-size:12px; margin-top:8px; text-align:right; }
+.wait-card .wait-alert-button { width:100%; background:var(--teal); color:white; }
+.wait-alert-help,#wait-alert-status { color:var(--muted); }
 .wait-alert-help { margin:8px 0 0; }
 #wait-alert-status:not(:empty) { margin-top:8px; }
 .menu-group { margin-top:22px; }
@@ -152,7 +165,7 @@
     <span class="demo-tag">デモ</span>
   </div>
   <div class="wait-summary">
-    <div><div class="wait-caption">待ち時間の目安</div><div class="wait-time"><strong id="wait-minutes">約25</strong><span>分</span></div></div>
+    <div class="wait-time"><strong id="wait-minutes">約25</strong><span>分</span></div>
     <div class="wait-count"><div class="wait-caption">待ち組数</div><strong id="wait-groups">あと 4組</strong></div>
   </div>
   <div class="updated">最終更新 <span id="updated-time">--:--</span></div>
