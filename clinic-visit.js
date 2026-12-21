@@ -218,7 +218,9 @@ function showVisitRecords(kind, host) {
     }
     form.append(names);
     form.elements.title.oninput = () => renderMedicine(preview, form.elements.title.value);
-    form.onreset = () => preview.replaceChildren();
+    form.elements.title.onchange = form.elements.title.oninput;
+    renderMedicine(preview, '');
+    form.onreset = () => renderMedicine(preview, '');
   }
   const viewButtons = panel.querySelectorAll('[data-view]');
   viewButtons.forEach(button => {
@@ -277,6 +279,7 @@ function showVisitRecords(kind, host) {
       };
       if (!feedback) {
         const guide = document.createElement('details');
+        guide.open = medicine;
         const summary = document.createElement('summary');
         summary.textContent = medicine ? 'この薬について' : '症状の解説・写真を確認';
         const body = document.createElement('div');
@@ -349,6 +352,7 @@ function guideLine(parent, text) {
 
 function guideLink(parent, label, href) {
   const link = document.createElement('a');
+  link.className = 'record-guide-link';
   link.href = href;
   link.textContent = label;
   link.target = '_blank';
@@ -358,7 +362,10 @@ function guideLink(parent, label, href) {
 
 function renderMedicine(host, name) {
   host.replaceChildren();
-  if (!name?.trim()) return;
+  if (!name?.trim()) {
+    guideLink(host, '薬の名前から調べる（PMDA）', 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
+    return;
+  }
   const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\s/g, '').replace(/[−‐–]/g, '-');
   const product = medicineProducts.find(item => item.names.some(label => normalize(label) === normalize(name)));
   guideLine(host, product ? product.description + ' 使い方は薬袋の指示をご確認ください。'
