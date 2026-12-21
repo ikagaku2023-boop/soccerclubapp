@@ -207,13 +207,7 @@ function showVisitRecords(kind, host) {
     const preview = document.createElement('div');
     preview.setAttribute('aria-live', 'polite');
     form.elements.title.closest('label').after(preview);
-    form.elements.title.setAttribute('list', 'medicine-names');
-    const names = document.createElement('datalist');
-    names.id = 'medicine-names';
-    for (const product of medicineProducts) {
-      for (const name of product.names) names.append(new Option(name, name));
-    }
-    form.append(names);
+    form.elements.title.placeholder = '例：ひるど、フェキソ、べぴお';
     form.elements.title.oninput = () => renderMedicine(preview, form.elements.title.value, name => {
       form.elements.title.value = name;
       form.elements.title.oninput();
@@ -357,26 +351,31 @@ function showVisitRecords(kind, host) {
 
 const medicineProducts = [
   {
+    aliases: ['ディフェリン', 'アダパレン'],
     names: ['ディフェリンゲル0.1%'],
     description: 'アダパレンを含むにきびの塗り薬です。妊娠中または妊娠の可能性がある方は使用できません。',
     url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699711Q1027_2_03'
   },
   {
+    aliases: ['ベピオ', '過酸化ベンゾイル', 'カサンカベンゾイル'],
     names: ['ベピオゲル2.5%', 'ベピオローション2.5%'],
     description: '過酸化ベンゾイルを含むにきびの塗り薬です。刺激や赤みが気になるときは処方元に相談してください。',
     url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699712Q1021_1_13'
   },
   {
+    aliases: ['ヒルドイド', 'ヘパリン類似物質', 'ヘパリンルイジブッシツ'],
     names: ['ヒルドイドソフト軟膏0.3%', 'ヒルドイドクリーム0.3%', 'ヒルドイドローション0.3%', 'ヒルドイドフォーム0.3%'],
     description: 'ヘパリン類似物質を含む塗り薬です。皮膚が乾燥する皮脂欠乏症などに使われます。',
     url: 'https://www.pmda.go.jp/PmdaSearch/bookSearch/01/04987213111098'
   },
   {
+    aliases: ['アレグラ', 'フェキソフェナジン', 'フェキソフェナジン塩酸塩'],
     names: ['アレグラ錠30mg', 'アレグラ錠60mg'],
     description: 'フェキソフェナジン塩酸塩を含む飲み薬です。じんましんや湿疹に伴うかゆみ、アレルギー性鼻炎などに使われます。',
     url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/4490023F1024_1?user=2'
   },
   {
+    aliases: ['リンデロン', 'ベタメタゾン吉草酸エステル'],
     names: ['リンデロン-V軟膏0.12%', 'リンデロン-Vクリーム0.12%'],
     description: 'ベタメタゾン吉草酸エステルを含むステロイドの塗り薬です。湿疹・皮膚炎などの炎症を抑えます。',
     url: 'https://www.pmda.go.jp/PmdaSearch/rdDetail/iyaku/2646701M2156_2?user=2'
@@ -400,18 +399,65 @@ function guideLink(parent, label, href) {
   parent.append(link);
 }
 
+function normalizeMedicine(value) {
+  return value.normalize('NFKC').toLowerCase()
+    .replace(/[ぁ-ゖ]/g, letter => String.fromCharCode(letter.charCodeAt(0) + 96))
+    .replace(/ナンコウ/g, '軟膏').replace(/ジョウ/g, '錠')
+    .replace(/ミリグラム/g, 'mg').replace(/パーセント/g, '%')
+    .replace(/\s/g, '').replace(/[−‐–]/g, '-');
+}
+
+// Allow a single kana insertion, omission, substitution or adjacent swap in a name.
+function closeMedicineName(query, alias) {
+  if (query.length < 3 || Math.abs(query.length - alias.length) > 1) return false;
+  let index = 0;
+  while (index < query.length && query[index] === alias[index]) index++;
+  const q = query.slice(index);
+  const a = alias.slice(index);
+  if (query.length > alias.length) return q.slice(1) === a;
+  if (query.length < alias.length) return q === a.slice(1);
+  return q.slice(1) === a.slice(1) ||
+    (q[0] === a[1] && q[1] === a[0] && q.slice(2) === a.slice(2));
+}
+
+function medicineCandidates(input) {
+  const parts = [];
+  const query = input.replace(/\d+(?:\.\d+)?(?:mg|%)?|ソフト|軟膏|クリーム|ローション|フォーム|ゲル|錠|[-a-z]+/g, part => {
+    parts.push(part);
+    return '';
+  });
+  if (query.length < 2) return [];
+  const matches = [];
+  for (const product of medicineProducts) {
+    const aliases = product.aliases.map(normalizeMedicine);
+    const direct = aliases.some(alias => alias.includes(query));
+    if (!direct && !aliases.some(alias => closeMedicineName(query, alias))) continue;
+    for (const label of product.names) {
+      const full = normalizeMedicine(label);
+      if (parts.every(part => {
+        if (/^\d/.test(part)) {
+          const strength = full.match(/\d+(?:\.\d+)?(?:mg|%)?/);
+          return strength && (strength[0] === part || strength[0].replace(/mg|%/, '') === part);
+        }
+        return full.includes(part);
+      })) matches.push({label, direct});
+    }
+  }
+  return matches.sort((a, b) => Number(b.direct) - Number(a.direct)).map(match => match.label);
+}
+
 function renderMedicine(host, name, choose) {
   host.replaceChildren();
   if (!name?.trim()) {
     guideLink(host, '薬の名前から調べる（PMDA）', 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
     return;
   }
-  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, letter => String.fromCharCode(letter.charCodeAt(0) + 96)).replace(/\s/g, '').replace(/[−‐–]/g, '-');
-  const product = medicineProducts.find(item => item.names.some(label => normalize(label) === normalize(name)));
-  if (!product && normalize(name).length >= 2) {
-    const matches = medicineProducts.flatMap(product => product.names).filter(label => normalize(label).startsWith(normalize(name)));
+  const input = normalizeMedicine(name);
+  const product = medicineProducts.find(item => item.names.some(label => normalizeMedicine(label) === input));
+  if (!product) {
+    const matches = medicineCandidates(input);
     if (matches.length) {
-      guideLine(host, '薬袋と同じ製品を選ぶと、用途と注意事項を表示します。');
+      guideLine(host, '似た名前・同じ成分の候補です。薬袋の正式名、剤形、規格が一致するものを選んでください。');
       for (const label of matches) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -420,6 +466,7 @@ function renderMedicine(host, name, choose) {
         button.onclick = () => choose ? choose(label) : renderMedicine(host, label);
         host.append(button);
       }
+      guideLink(host, '候補にない薬を調べる（PMDA）', 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
       return;
     }
   }
