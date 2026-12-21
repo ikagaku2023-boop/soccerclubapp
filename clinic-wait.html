@@ -98,6 +98,46 @@
 .skin-timeline .visit-photos:empty { display:none; }
 .skin-timeline .visit-photos img { width:100%; height:auto; max-height:440px; object-fit:contain; background:var(--paper); }
 .skin-timeline .plan-note { margin:2px 0 6px; }
+
+.app { max-width:540px; }
+.header { padding:18px 20px 12px; }
+.clinic { font-size:13px; }
+.wait-card { padding:18px; }
+.wait-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.wait-label { margin:0; font-size:17px; letter-spacing:0; }
+.wait-summary { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center; margin-top:16px; }
+.wait-caption { font-size:13px; color:#f0f7ed; }
+.wait-time { margin:6px 0 0; gap:4px; }
+.wait-time strong { font-size:clamp(32px,10vw,48px); }
+.wait-count { border-inline-start:1px solid #ffffff50; padding-inline-start:12px; }
+.wait-count strong { display:block; margin-top:6px; font-size:clamp(20px,5.5vw,30px); }
+.updated { font-size:12px; }
+.wait-alert-button { width:100%; }
+.wait-alert-help { margin:8px 0 0; }
+#wait-alert-status:not(:empty) { margin-top:8px; }
+.menu-group { margin-top:22px; }
+.menu-group h2 { font-size:17px; margin:0 2px 8px; }
+.menu-list { overflow:hidden; border:1px solid var(--line); border-radius:16px; background:var(--white); }
+.menu-list .tile {
+  display:flex; align-items:center; gap:12px; width:100%; min-height:60px;
+  border:0; border-radius:0; padding:10px 12px; box-shadow:none;
+}
+.menu-list .tile + .tile { border-top:1px solid var(--line); }
+.menu-list .tile:active { transform:none; background:#edf4e9; }
+.menu-list .tile:focus-visible { outline-offset:-3px; }
+.menu-list .icon { margin:0; flex:none; }
+.tile-text { flex:1; min-width:0; }
+.tile-text small { margin-top:2px; }
+.tile-arrow { color:var(--teal); font-size:22px; }
+.sheet-header { flex:none; border-bottom:1px solid var(--line); margin-bottom:12px; }
+.sheet-header h2 { margin:4px 0 12px; }
+.sheet-back {
+  display:flex; align-items:center; gap:6px; min-height:44px; padding:0 10px;
+  border:1px solid var(--line); border-radius:10px; background:var(--white);
+  color:var(--teal); font:inherit; font-weight:700; cursor:pointer;
+}
+.sheet-back span { font-size:22px; line-height:1; }
+.sheet-content { width:100%; max-width:600px; align-self:center; }
 </style>
 <script defer src="skin-forecast.js"></script>
 <script defer src="clinic-calendar.js"></script>
@@ -105,24 +145,48 @@
 </head>
 <body><div class="app">
 <header class="header"><div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>まち時間</div><span class="clinic">みどりクリニック</span></header>
-<main><p class="welcome">こんにちは。現在の診察状況をお知らせします。</p>
-<section class="wait-card" aria-label="現在の待ち時間"><div class="wait-label">現在の待ち時間</div><div class="wait-time"><strong id="wait-minutes">約25</strong><span>分</span></div><div class="wait-detail"><span>あなたの前にお待ちの方</span><strong id="wait-groups">あと 4組</strong></div><div class="updated"><span class="status"><i class="dot"></i>診察中</span>　最終更新 <span id="updated-time">--:--</span>　<span class="demo-tag">デモ</span></div><button type="button" class="wait-alert-button" id="wait-alert-toggle">呼び出し前の通知を開始</button>
-<p class="wait-alert-help">デモの待ち時間をカウントダウンし、予定時刻の5分前と3分前にお知らせします。</p>
-<div id="wait-alert-status" role="status"></div></section>
-<div class="section-head"><h2>ご利用メニュー</h2></div>
-<section class="grid" aria-label="メニュー">
-<button class="tile calendar-tile" data-info="カレンダー"><span class="icon" aria-hidden="true">▦</span><span><strong>カレンダー</strong><small>受診予約・お薬の予定を記録</small></span></button>
-<button class="tile" data-info="よくある質問"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.2 1-2 1.4-2 3M12 17h.01"/></svg></span><strong>よくある質問</strong><small>診療や来院について</small></button>
-<button class="tile" data-info="AIチャット"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><strong>AIチャット</strong><small>受診や受付の質問</small></button>
-<button class="tile" data-info="今日の肌トラブル予報"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v5m0 3h.01"/></svg></span><strong>今日の肌トラブル予報</strong><small>沖縄の紫外線・汗・海の対策</small></button>
-<button class="tile" data-info="クイズ"><span class="icon"><svg viewBox="0 0 24 24"><path d="M8 4h8l1 4 3 2v9H4v-9l3-2 1-4Z"/><path d="M9 4c0 3 1 5 3 5s3-2 3-5M10 14l1.3 1.3L14 13"/></svg></span><strong>クイズ</strong><small>健康について楽しく学ぶ</small></button>
-<button class="tile" data-info="処方薬の記録"><span class="icon" aria-hidden="true">💊</span><strong>処方薬の記録</strong><small>薬の名前・メモ・写真</small></button>
-<button class="tile" data-info="肌トラブルの記録"><span class="icon" aria-hidden="true">📝</span><strong>肌トラブルの記録</strong><small>症状や経過を写真と一緒に</small></button>
-<button class="tile" data-info="満足度アンケート"><span class="icon" aria-hidden="true">💬</span><strong>満足度アンケート</strong><small>受付・診察へのご意見</small></button>
-<button class="tile" data-info="近隣薬局マップ"><span class="icon" aria-hidden="true">📍</span><strong>近隣薬局マップ</strong><small>処方箋を受け付ける薬局を探す</small></button>
+<main>
+<section class="wait-card" aria-labelledby="wait-title">
+  <div class="wait-header">
+    <h1 class="wait-label" id="wait-title">ただいまの待ち時間</h1>
+    <span class="demo-tag">デモ</span>
+  </div>
+  <div class="wait-summary">
+    <div><div class="wait-caption">待ち時間の目安</div><div class="wait-time"><strong id="wait-minutes">約25</strong><span>分</span></div></div>
+    <div class="wait-count"><div class="wait-caption">待ち組数</div><strong id="wait-groups">あと 4組</strong></div>
+  </div>
+  <div class="updated">最終更新 <span id="updated-time">--:--</span></div>
+  <button type="button" class="wait-alert-button" id="wait-alert-toggle">呼び出し前の通知を開始</button>
+  <p class="wait-alert-help">デモの呼び出し予定の5分前と3分前にお知らせします。</p>
+  <div id="wait-alert-status" role="status"></div>
 </section>
+<nav class="clinic-menu" aria-label="ご利用メニュー">
+<section class="menu-group"><h2>予定と記録</h2><div class="menu-list">
+<button type="button" class="tile" data-info="カレンダー"><span class="icon" aria-hidden="true">▦</span><span class="tile-text"><strong>カレンダー</strong><small>受診予約・お薬の予定を記録</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="処方薬の記録"><span class="icon" aria-hidden="true">💊</span><span class="tile-text"><strong>処方薬の記録</strong><small>薬の名前・メモ・写真</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="肌トラブルの記録"><span class="icon" aria-hidden="true">📝</span><span class="tile-text"><strong>肌トラブルの記録</strong><small>症状や経過を写真と一緒に</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+</div></section>
+<section class="menu-group"><h2>受診のご案内</h2><div class="menu-list">
+<button type="button" class="tile" data-info="よくある質問"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.2 1-2 1.4-2 3M12 17h.01"/></svg></span><span class="tile-text"><strong>よくある質問</strong><small>診療や来院について</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="AIチャット"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><span class="tile-text"><strong>AIチャット</strong><small>受診や受付の質問</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="近隣薬局マップ"><span class="icon" aria-hidden="true">📍</span><span class="tile-text"><strong>近隣薬局マップ</strong><small>処方箋を受け付ける薬局を探す</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="満足度アンケート"><span class="icon" aria-hidden="true">💬</span><span class="tile-text"><strong>満足度アンケート</strong><small>受付・診察へのご意見</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+</div></section>
+<section class="menu-group"><h2>待ち時間に</h2><div class="menu-list">
+<button type="button" class="tile" data-info="今日の肌トラブル予報"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v5m0 3h.01"/></svg></span><span class="tile-text"><strong>今日の肌トラブル予報</strong><small>沖縄の紫外線・汗・海の対策</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="クイズ"><span class="icon"><svg viewBox="0 0 24 24"><path d="M8 4h8l1 4 3 2v9H4v-9l3-2 1-4Z"/><path d="M9 4c0 3 1 5 3 5s3-2 3-5M10 14l1.3 1.3L14 13"/></svg></span><span class="tile-text"><strong>クイズ</strong><small>健康について楽しく学ぶ</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+</div></section>
+</nav>
 <aside class="notice"><span class="notice-icon">●</span><div><strong>ご来院時のお願い</strong><p>順番が近づきましたら、院内でお待ちください。混雑状況により待ち時間は前後します。</p></div></aside>
-</main></div><div class="overlay" id="overlay"><div class="sheet"><h2 id="sheet-title"></h2><div id="sheet-content" class="sheet-content"></div><button class="close" id="close">閉じる</button></div></div><script>
+</main></div><div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <header class="sheet-header">
+      <button class="sheet-back" type="button" id="close"><span aria-hidden="true">‹</span> メニューに戻る</button>
+      <h2 id="sheet-title"></h2>
+    </header>
+    <div id="sheet-content" class="sheet-content"></div>
+  </div>
+</div><script>
 const overlay=document.querySelector('#overlay'),content=document.querySelector('#sheet-content');
 const faqGroups = [
   ['受診・受付について', [
@@ -205,7 +269,19 @@ function showChat() {
   };
 }
 
-function openMenu(name) {
+const app = document.querySelector('.app');
+const backButton = document.querySelector('#close');
+let menuTrigger;
+
+function closeMenu() {
+  overlay.classList.remove('open');
+  app.inert = false;
+  menuTrigger?.focus({preventScroll:true});
+}
+
+function openMenu(name, trigger) {
+  menuTrigger = trigger;
+  app.inert = true;
   document.querySelector('#sheet-title').textContent = name;
   overlay.classList.add('open');
   content.scrollTop = 0;
@@ -218,5 +294,15 @@ function openMenu(name) {
 }
 
 function escapeText(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
-document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>openMenu(b.dataset.info));document.querySelector('#close').onclick=()=>overlay.classList.remove('open');overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove('open')};document.querySelector('#updated-time').textContent=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'}).format(new Date());
+document.querySelectorAll('[data-info]').forEach(button => {
+  button.onclick = () => {
+    openMenu(button.dataset.info, button);
+    backButton.focus({preventScroll:true});
+  };
+});
+backButton.onclick = closeMenu;
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && overlay.classList.contains('open')) closeMenu();
+});
+document.querySelector('#updated-time').textContent=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit'}).format(new Date());
 </script></body></html>
