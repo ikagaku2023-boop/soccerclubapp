@@ -64,51 +64,48 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && waitEnd) updateWait();
 });
 
-const healthQuestions = [
-  {
-    question:'ごはんを食べる前にするとよいのは？',
-    choices:['手を洗う','靴を履き替える'],
-    answer:0, explanation:'食事の前は、石けんと流水で手を洗いましょう。',
-    source:'https://www.maff.go.jp/j/syouan/seisaku/foodpoisoning/handwash.html'
-  },
-  {
-    question:'お薬手帳には何を書きますか？',
-    choices:['今日の天気','使っているお薬の名前'],
-    answer:1, explanation:'使っている薬を記録しておくと、診察や薬局で薬の情報を伝えやすくなります。',
-    source:'https://www.pmda.go.jp/files/000226365.pdf#page=7'
-  },
-  {
-    question:'むし歯の予防に役立つ習慣は？',
-    choices:['毎日歯をみがく','歯みがきを週末だけにする'],
-    answer:0, explanation:'フッ化物入りの歯みがき剤を使った毎日の歯みがきは、むし歯予防に役立ちます。',
-    source:'https://kennet.mhlw.go.jp/information/information/teeth/h-02-007.html'
-  },
-  {
-    question:'暑い日の水分補給は、いつするのがよいですか？',
-    choices:['のどがカラカラになるまで待つ','のどが渇く前からこまめにとる'],
-    answer:1, explanation:'暑い日は、のどの渇きを感じる前からこまめに水分をとりましょう。',
-    source:'https://www.env.go.jp/content/900517538.pdf#page=2'
-  },
-  {
-    question:'日本で救急車を呼ぶときの番号は？',
-    choices:['119','110'],
-    answer:0, explanation:'救急車が必要なときは119番です。電話では場所と何があったかを伝えます。',
-    source:'https://www.fdma.go.jp/mission/enrichment/kyukyumusen_kinkyutuhou/119.html'
-  }
-];
+const quizTopics = {
+  '医療・皮膚科': [
+    {question:'にきびの初期にできる「面皰（めんぽう）」では、何が起きていますか？', choices:['汗の出口に水がたまる','毛穴に皮脂がたまる','皮膚の色素が減る'], answer:1, explanation:'毛穴の出口が詰まり、中に皮脂がたまった状態です。', source:'https://qa.dermatol.or.jp/qa25/q04.html'},
+    {question:'乾燥してかゆい肌を洗うとき、刺激が少ない方法は？', choices:['熱めのお湯で短く洗う','タオルで角質を落とす','泡を使って手でやさしく洗う'], answer:2, explanation:'こすらずに洗い、洗浄剤をよくすすぎます。乾燥する肌には保湿も大切です。', source:'https://qa.dermatol.or.jp/qa1/q24.html'},
+    {question:'手持ちの薬と新しく出る薬の飲み合わせを相談するとき、伝えるとよい情報は？', choices:['市販薬やサプリを含めて使っているもの','同じ病院で出た薬だけ','毎日飲む処方薬だけ'], answer:0, explanation:'頓服や市販薬、サプリも含めて薬剤師に伝えると、組み合わせを確認しやすくなります。', source:'https://www.pmda.go.jp/files/000226365.pdf#page=7'}
+  ],
+  '時事問題': [
+    {question:'2026年の男子サッカーW杯で、本大会の出場チーム数は？', choices:['32','40','48'], answer:2, explanation:'48チームが参加する大会で、カナダ・メキシコ・米国の3か国が開催国です。', source:'https://www.fifa.com/en/articles/world-cup-2026-who-has-qualified'},
+    {question:'2026年の冬季五輪で初めて正式競技になったのは？', choices:['山岳スキー','スノーボード','カーリング'], answer:0, explanation:'山岳スキーは、雪山の登りと滑降を組み合わせてタイムを競います。', source:'https://support.olympics.com/hc/en-gb/articles/43002641636755-What-new-sports-will-be-at-the-Olympic-Winter-Games-Milano-Cortina-2026'},
+    {question:'2025年の大阪・関西万博が開かれた島は？', choices:['舞洲（まいしま）','夢洲（ゆめしま）','咲洲（さきしま）'], answer:1, explanation:'会場は大阪市の夢洲。会期は4月13日から10月13日まででした。', source:'https://www.expo2025.or.jp/overview/'}
+  ],
+  '一般常識': [
+    {question:'縮尺2万5千分の1の地図で、4cmは実際にはどのくらい？', choices:['100m','1km','10km'], answer:1, explanation:'地図の1cmは実際の250m。4cmなら250mの4倍で1kmです。'},
+    {question:'「雨模様」の本来の意味に近いのは？', choices:['雨が降りそうな様子','雨がやんだ直後','雨が強くなる様子'], answer:0, explanation:'空が曇るなど、今にも雨が降り出しそうな様子を表します。'},
+    {question:'2割引きになった1,000円の商品を、さらに1割引きで買うといくら？', choices:['700円','800円','720円'], answer:2, explanation:'最初の割引で800円。そこから800円の1割にあたる80円を引いて720円です。'}
+  ]
+};
 
-function showHealthQuiz(host) {
+function showHealthQuiz(host, topic) {
+  if (!topic) {
+    host.innerHTML = '<div class="visit-panel"><h3>ジャンルを選ぶ</h3><p>各3問。回答ごとに解説を読めます。</p></div>';
+    for (const name of Object.keys(quizTopics)) {
+      const button = document.createElement('button');
+      button.className = 'quiz-choice';
+      button.textContent = name;
+      button.onclick = () => showHealthQuiz(host, name);
+      host.firstElementChild.append(button);
+    }
+    return;
+  }
+  const healthQuestions = quizTopics[topic];
   let index = 0;
   let score = 0;
   function render() {
     const item = healthQuestions[index];
     if (!item) {
-      host.innerHTML = `<div class="visit-panel"><h3>${score} / ${healthQuestions.length} 問正解</h3><button type="button" class="close">もう一度</button></div>`;
+      host.innerHTML = `<div class="visit-panel"><h3>${score} / ${healthQuestions.length} 問正解</h3><button type="button" class="close">ジャンルを選び直す</button></div>`;
       host.querySelector('button').onclick = () => showHealthQuiz(host);
       return;
     }
     host.innerHTML = `<div class="visit-panel">
-      <p>${index + 1} / ${healthQuestions.length} 問</p><h3>${item.question}</h3>
+      <p>${topic}　${index + 1} / ${healthQuestions.length} 問</p><h3>${item.question}</h3>
       ${item.choices.map((choice, i) => `<button type="button" class="quiz-choice" data-choice="${i}">${choice}</button>`).join('')}
       <div class="quiz-feedback" role="status"></div>
       <button type="button" class="close quiz-next" hidden>次へ</button>
@@ -122,7 +119,7 @@ function showHealthQuiz(host) {
         choices[item.answer].classList.add('correct');
         host.querySelector('.quiz-feedback').innerHTML =
           `<p><strong>${i === item.answer ? '正解です' : '正解は「' + item.choices[item.answer] + '」です'}</strong></p>
-          <p>${item.explanation}</p><p><a href="${item.source}" target="_blank" rel="noopener">くわしい解説</a></p>`;
+          <p>${item.explanation}</p>${item.source ? '<a href="' + item.source + '" target="_blank" rel="noopener">出典を見る</a>' : ''}`;
         next.hidden = false;
       };
     });
@@ -217,10 +214,40 @@ function showVisitRecords(kind, host) {
       for (const name of product.names) names.append(new Option(name, name));
     }
     form.append(names);
-    form.elements.title.oninput = () => renderMedicine(preview, form.elements.title.value);
-    form.elements.title.onchange = form.elements.title.oninput;
+    form.elements.title.oninput = () => renderMedicine(preview, form.elements.title.value, name => {
+      form.elements.title.value = name;
+      form.elements.title.oninput();
+    });
     renderMedicine(preview, '');
     form.onreset = () => renderMedicine(preview, '');
+  }
+  if (skin) {
+    const guide = document.createElement('section');
+    guide.className = 'input-guide';
+    guide.innerHTML = '<h3>症状の解説と対処の目安</h3><div class="text-guide" aria-live="polite"></div><div class="photo-guide"></div>';
+    submit.before(guide);
+    const text = guide.querySelector('.text-guide');
+    const photos = guide.querySelector('.photo-guide');
+    const refresh = () => {
+      text.replaceChildren();
+      if (form.elements.title.value.trim() || form.elements.note.value.trim()) {
+        renderSkinText(text, form.elements.title.value + ' ' + form.elements.note.value);
+      } else {
+        guideLine(text, '症状を入力するか写真を選ぶと、ここで確認できます。');
+      }
+    };
+    form.elements.title.oninput = form.elements.note.oninput = refresh;
+    form.elements.photos.onchange = () => {
+      photos.replaceChildren();
+      const files = Array.from(form.elements.photos.files);
+      if (files.length > 4 || files.some(file => !file.type.startsWith('image/') || file.size > 10 * 1024 * 1024)) {
+        guideLine(photos, '画像を4枚まで、各10MB以下で選んでください。');
+        return;
+      }
+      renderSkinPhotos(photos, {photos:files});
+    };
+    form.onreset = () => queueMicrotask(() => { refresh(); photos.replaceChildren(); });
+    refresh();
   }
   const viewButtons = panel.querySelectorAll('[data-view]');
   viewButtons.forEach(button => {
@@ -279,14 +306,17 @@ function showVisitRecords(kind, host) {
       };
       if (!feedback) {
         const guide = document.createElement('details');
-        guide.open = medicine;
+        guide.open = true;
         const summary = document.createElement('summary');
         summary.textContent = medicine ? 'この薬について' : '症状の解説・写真を確認';
         const body = document.createElement('div');
         guide.append(summary, body);
         entry.querySelector('.plan-actions').before(guide);
         if (medicine) renderMedicine(body, record.title);
-        else renderSkinGuide(body, record);
+        else {
+          renderSkinText(body, [record.title, record.note].join(' '));
+          renderSkinPhotos(body, record);
+        }
       }
       list.append(entry);
     }
@@ -308,7 +338,7 @@ function showVisitRecords(kind, host) {
     }
     submit.disabled = true;
     const record = {
-      kind, title, date: data.get('date'), note: data.get('note').trim(), photos,
+      kind, title, features: Array.from(form.querySelectorAll('.photo-guide select'), select => select.value), date: data.get('date'), note: data.get('note').trim(), photos,
       reception: data.get('reception'), consultation: data.get('consultation')
     };
     try {
@@ -326,6 +356,16 @@ function showVisitRecords(kind, host) {
 }
 
 const medicineProducts = [
+  {
+    names: ['ディフェリンゲル0.1%'],
+    description: 'アダパレンを含むにきびの塗り薬です。妊娠中または妊娠の可能性がある方は使用できません。',
+    url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699711Q1027_2_03'
+  },
+  {
+    names: ['ベピオゲル2.5%', 'ベピオローション2.5%'],
+    description: '過酸化ベンゾイルを含むにきびの塗り薬です。刺激や赤みが気になるときは処方元に相談してください。',
+    url: 'https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/730155_2699712Q1021_1_13'
+  },
   {
     names: ['ヒルドイドソフト軟膏0.3%', 'ヒルドイドクリーム0.3%', 'ヒルドイドローション0.3%', 'ヒルドイドフォーム0.3%'],
     description: 'ヘパリン類似物質を含む塗り薬です。皮膚が乾燥する皮脂欠乏症などに使われます。',
@@ -360,14 +400,29 @@ function guideLink(parent, label, href) {
   parent.append(link);
 }
 
-function renderMedicine(host, name) {
+function renderMedicine(host, name, choose) {
   host.replaceChildren();
   if (!name?.trim()) {
     guideLink(host, '薬の名前から調べる（PMDA）', 'https://www.pmda.go.jp/PmdaSearch/iyakuSearch/');
     return;
   }
-  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\s/g, '').replace(/[−‐–]/g, '-');
+  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, letter => String.fromCharCode(letter.charCodeAt(0) + 96)).replace(/\s/g, '').replace(/[−‐–]/g, '-');
   const product = medicineProducts.find(item => item.names.some(label => normalize(label) === normalize(name)));
+  if (!product && normalize(name).length >= 2) {
+    const matches = medicineProducts.flatMap(product => product.names).filter(label => normalize(label).startsWith(normalize(name)));
+    if (matches.length) {
+      guideLine(host, '薬袋と同じ製品を選ぶと、用途と注意事項を表示します。');
+      for (const label of matches) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'quiz-choice';
+        button.textContent = label;
+        button.onclick = () => choose ? choose(label) : renderMedicine(host, label);
+        host.append(button);
+      }
+      return;
+    }
+  }
   guideLine(host, product ? product.description + ' 使い方は薬袋の指示をご確認ください。'
     : '薬袋と同じ名前・剤形・規格を入力してください。候補にない薬は、下の公式検索で「一般名・販売名」に薬名を入力すると調べられます。');
   guideLink(host, product ? 'この薬の効能・注意事項を見る（PMDA）' : '医療用医薬品を検索（PMDA）',
@@ -381,17 +436,25 @@ const appearanceNotes = {
   unclear: '写真から特徴を絞れません。部位全体と気になる部分を自然な明るさで撮ると、診察で経過を伝えやすくなります。'
 };
 
-function renderSkinGuide(host, record) {
-  const memo = [record.title, record.note].join(' ');
+function renderSkinText(host, memo) {
   guideLine(host, '記録した言葉に関連する一般的なケアです。病名や重症度の判断には診察が必要です。');
   if (/かゆ|痒|乾燥|カサカサ|かさかさ/.test(memo)) {
     guideLine(host, '乾燥・かゆみがあるときは、洗うときに強くこすらず、乾燥する部分の保湿について相談しましょう。');
     guideLink(host, 'スキンケアの解説（日本皮膚科学会）', 'https://qa.dermatol.or.jp/qa1/q24.html');
   }
+  if (/にきび|ニキビ|吹き出物/.test(memo)) {
+    guideLine(host, 'にきびが気になるときは、洗顔料でやさしく洗いましょう。洗顔後につっぱる場合は保湿を。続くときは皮膚科で相談できます。');
+    guideLink(host, 'にきびと洗顔（日本皮膚科学会）', 'https://qa.dermatol.or.jp/qa3/q18.html');
+  }
+  if (/赤み|赤い|赤く|腫れ|はれ|痛み|痛い/.test(memo)) guideLine(host, '赤みや腫れ、痛みがある場合は、広がった範囲や変化した時刻を記録しましょう。熱感や痛みが強くなるときは早めに受診してください。');
   if (/水ぶくれ|水疱|水泡/.test(memo)) guideLine(host, appearanceNotes.blister);
   if (/ぶつぶつ|ブツブツ|ぽつぽつ|ポツポツ/.test(memo)) guideLine(host, appearanceNotes.bumps);
   guideLine(host, '発疹が急に広がる、痛みや発熱を伴う場合は早めに受診してください。発疹とともに今まさに息苦しい、飲み込みにくい場合は119番に連絡してください。');
   guideLink(host, '発疹の受診目安（米国皮膚科学会・英語）', 'https://www.aad.org/public/everyday-care/itchy-skin/rash/rash-101');
+}
+
+function renderSkinPhotos(host, record) {
+  if (record.photos?.length) guideLine(host, '写真の見た目に近い特徴を選ぶと、対処の目安が表示されます。端末の画像AIが使える場合は自動確認も選べます。');
   for (const [index, photo] of (record.photos || []).entries()) {
     const label = document.createElement('label');
     label.textContent = '写真' + (index + 1) + 'の見た目 ';
@@ -407,6 +470,10 @@ function renderSkinGuide(host, record) {
     const result = guideLine(host, '');
     result.setAttribute('role', 'status');
     select.onchange = () => { result.textContent = appearanceNotes[select.value] || ''; };
+    if (record.features?.[index] && Object.hasOwn(appearanceNotes, record.features[index])) {
+      select.value = record.features[index];
+      select.onchange();
+    }
     const model = globalThis.LanguageModel;
     const options = {expectedInputs:[{type:'text', languages:['en']}, {type:'image'}], expectedOutputs:[{type:'text', languages:['en']}]};
     if (!model?.availability) continue;
