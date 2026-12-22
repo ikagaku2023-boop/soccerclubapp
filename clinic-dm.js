@@ -1,5 +1,10 @@
 // Set only the project's HTTPS URL and public publishable key here.
 const clinicDmConfig = { url: 'https://oqliiaiaothoxsadtwvy.supabase.co', publishableKey: 'sb_publishable_VTjmEC8iKSAv7GO42vHU-Q_1-PuJNgR' };
+const friendCodePattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+function scannedFriendCode() {
+  const value = new URLSearchParams(location.hash.slice(1)).get('friend') || '';
+  return friendCodePattern.test(value) ? value : '';
+}
 let clinicDmSession;
 function openClinicDm(host) {
   const panel = document.createElement('div');
@@ -73,11 +78,32 @@ function openClinicDm(host) {
     }
     const mine=field(view,'自分のフレンドコード（相手に共有）','text',36);
     mine.readOnly=true; mine.value=profiles[0].friend_code; mine.onclick=()=>mine.select();
+    const qrPanel=element(view,'details');
+    element(qrPanel,'summary','自分のフレンドQRコードを表示');
+    element(qrPanel,'p','相手のスマホのカメラで読み取ってください。');
+    qrPanel.ontoggle=()=>{
+      if (!qrPanel.open || qrPanel.querySelector('img')) return;
+      const invite=new URL(location.pathname,location.origin);
+      invite.hash='friend='+mine.value;
+      const qr=qrcode(0,'M');
+      qr.addData(invite.href);
+      qr.make();
+      const image=element(qrPanel,'img');
+      image.alt='自分のフレンド申請用QRコード';
+      image.style.cssText='display:block;width:260px;max-width:100%;height:auto;margin:auto;image-rendering:pixelated';
+      image.src=qr.createDataURL(6,24);
+    };
     const code=field(view,'相手のフレンドコード','text',40);
+    if (scannedFriendCode()) {
+      code.value=scannedFriendCode();
+      element(view,'p','QRコードから入力しました。登録するには「フレンド申請」を押してください。');
+    }
     button(view,'フレンド申請',async()=>{
       const value=code.value.trim().toLowerCase();
-      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value) || value===mine.value) throw Error('相手のフレンドコードを確認してください。');
-      await api('/rest/v1/rpc/clinic_request_friend','POST',{code:value}); await contacts();
+      if (!friendCodePattern.test(value) || value===mine.value) throw Error('相手のフレンドコードを確認してください。');
+      await api('/rest/v1/rpc/clinic_request_friend','POST',{code:value});
+      if (scannedFriendCode()) history.replaceState(null,'',location.pathname+location.search);
+      await contacts();
     });
     button(view,'一覧を更新',contacts);
     element(view,'h3','フレンド');
@@ -103,3 +129,9 @@ function openClinicDm(host) {
   }
   if (clinicDmSession) contacts().catch(e=>status.textContent=e.message); else login();
 }
+
+function openScannedFriendInvite() {
+  if (scannedFriendCode()) document.querySelector('.dm-shortcut').click();
+}
+window.addEventListener('DOMContentLoaded',openScannedFriendInvite);
+window.addEventListener('hashchange',openScannedFriendInvite);
