@@ -238,12 +238,29 @@ function openClinicDm(host) {
     const draft=element(compose,'textarea'); draft.maxLength=2000; draft.rows=1;
     draft.placeholder='メッセージを入力'; draft.setAttribute('aria-label',draft.placeholder);
     let sequence=0, last='';
+    let marking=false;
+    async function markVisible() {
+      if(marking || document.hidden || !room.isConnected || !room.closest('.overlay.open')) return;
+      const bounds=log.getBoundingClientRect();
+      const visible=Array.from(log.querySelectorAll('[data-unread]')).filter(node=>{
+        const rect=node.getBoundingClientRect();
+        return Math.min(rect.bottom,bounds.bottom,innerHeight)>Math.max(rect.top,bounds.top,0);
+      });
+      if(!visible.length) return;
+      marking=true;
+      try {
+        await api('/rest/v1/rpc/clinic_mark_read','POST',{message_ids:visible.map(node=>node.dataset.unread)});
+        visible.forEach(node=>delete node.dataset.unread);
+      } catch { /* Retry visible unread messages on the next refresh. */ }
+      finally {marking=false;}
+    }
+    log.addEventListener('scroll',markVisible,{passive:true});
     async function refresh() {
       const request=++sequence;
       const rows=await api('/rest/v1/clinic_messages?friendship=eq.'+f.id+'&order=created_at.desc,id.desc&limit=100');
       if (!room.isConnected || request!==sequence) return;
-      const key=rows.map(row=>row.id).join(',') || 'empty';
-      if (key===last) return;
+      const key=rows.map(row=>row.id+(row.read_at || '')).join(',') || 'empty';
+      if (key===last) {await markVisible();return;}
       const atEnd=!last || log.scrollHeight-log.scrollTop-log.clientHeight<60;
       last=key;log.replaceChildren();
       if (!rows.length) element(log,'p','最初のメッセージを送ってみましょう。');
@@ -253,10 +270,15 @@ function openClinicDm(host) {
         const label=date.toLocaleDateString('ja-JP');
         if(label!==day){element(log,'small',label);day=label;}
         const row=element(log,'div');row.className='dm-row'+(m.sender===clinicDmSession.user.id?' mine':'');
-        element(row,'span',m.body);
-        element(row,'time',date.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
+        const mine=m.sender===clinicDmSession.user.id;
+        avatar(row,m.sender,mine ? (clinicDmSession.user.user_metadata?.dm_name || '自') : name);
+        const bubble=element(row,'div');bubble.className='dm-message';
+        if(!mine && m.read_at===null) bubble.dataset.unread=m.id;
+        element(bubble,'span',m.body);
+        element(bubble,'time',(mine && m.read_at ? '既読　' : '')+date.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
       }
       if(atEnd) log.scrollTop=log.scrollHeight;
+      await markVisible();
     }
     button(compose,'送信',async()=>{
       const body=draft.value.trim();
