@@ -161,6 +161,7 @@
 .sheet-content { width:100%; max-width:600px; align-self:center; }
 </style>
 <script defer src="skin-forecast.js"></script>
+<script defer src="clinic-dm.js"></script>
 <script defer src="clinic-calendar.js"></script>
 <script defer src="clinic-visit.js?v=medicine-guide-5"></script>
 </head>
@@ -196,6 +197,7 @@
 <button type="button" class="tile" data-info="よくある質問"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.2 1-2 1.4-2 3M12 17h.01"/></svg></span><span class="tile-text"><strong>よくある質問</strong><small>診療や来院について</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
 <button type="button" class="tile" data-info="AIチャット"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><span class="tile-text"><strong>AIチャット</strong><small>受診や受付の質問</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
 <button type="button" class="tile" data-info="近隣薬局マップ"><span class="icon" aria-hidden="true">📍</span><span class="tile-text"><strong>近隣薬局マップ</strong><small>処方箋を受け付ける薬局を探す</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
+<button type="button" class="tile" data-info="先生とのDM"><span class="icon" aria-hidden="true">✉</span><span class="tile-text"><strong>先生とのDM</strong><small>フレンド申請・メッセージ</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
 <button type="button" class="tile" data-info="満足度アンケート"><span class="icon" aria-hidden="true">💬</span><span class="tile-text"><strong>満足度アンケート</strong><small>受付・診察へのご意見</small></span><span class="tile-arrow" aria-hidden="true">›</span></button>
 </div>
 <div id="category-2" class="menu-list" hidden>
@@ -316,6 +318,7 @@ function openMenu(name, trigger) {
   else if (name === '今日の肌トラブル予報') openSkinForecast(content);
   else if (name === 'カレンダー') openClinicCalendar(content);
   else if (name === 'クイズ') showHealthQuiz(content);
+  else if (name === "先生とのDM") openClinicDm(content);
   else openClinicVisitMenu(name, content);
 }
 
