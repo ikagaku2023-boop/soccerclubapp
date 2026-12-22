@@ -163,10 +163,25 @@
 .app { padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
 .dm-shortcut { position:fixed; z-index:2; bottom:calc(14px + env(safe-area-inset-bottom)); right:max(16px, calc((100vw - 480px)/2 + 16px)); box-shadow:0 3px 14px #16272135; padding:0 16px; gap:8px; height:48px; display:flex; align-items:center; font:inherit; font-weight:700; background:#303b38; color:white; border:0; border-radius:16px; cursor:pointer; }
 .dm-shortcut:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+.dm-panel:has(.dm-room),.dm-panel:has(.dm-room)>div { height:100%; display:flex; flex-direction:column; min-height:0; }
+.dm-panel [role=status]:empty {display:none}
+.dm-panel details>summary {padding:12px;font-weight:700;cursor:pointer}
+.dm-room {flex:1;min-height:0;display:flex;flex-direction:column;background:#f1f5ed;border-radius:16px;overflow:hidden}
+.dm-room header,.dm-compose {display:flex;align-items:center;gap:10px;background:#fcfaf6;padding:10px}
+.dm-room button {width:auto;margin:0;padding:9px 14px}
+.dm-thread {overflow:auto;flex:1;padding:14px;min-height:0}
+.dm-thread small {display:block;text-align:center;color:#52665c}
+.dm-row {display:flex;flex-direction:column;align-items:flex-start;margin:8px 0}
+.dm-row.mine {align-items:flex-end}
+.dm-row span {white-space:pre-wrap;overflow-wrap:anywhere;background:white;border-radius:4px 16px 16px;padding:9px 13px;max-width:82%}
+.dm-row.mine span {background:#cfe7d8;border-radius:16px 4px 16px 16px}
+.dm-row time {color:#53665c;font-size:11px;margin:2px 4px}
+.dm-compose textarea {flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;font:inherit}
+.dm-compose button {background:#285e4b;color:white}
 </style>
 <script defer src="skin-forecast.js"></script>
 <script defer src="clinic-qrcode.js"></script>
-<script defer src="clinic-dm.js?v=friends-qr"></script>
+<script defer src="clinic-dm.js?v=talk-2"></script>
 <script defer src="clinic-calendar.js"></script>
 <script defer src="clinic-visit.js?v=medicine-guide-5"></script>
 </head>
