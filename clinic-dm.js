@@ -1,5 +1,5 @@
 // Set only the project's HTTPS URL and public publishable key here.
-const clinicDmConfig = { url: '', publishableKey: '' };
+const clinicDmConfig = { url: 'https://oqliiaiaothoxsadtwvy.supabase.co', publishableKey: 'sb_publishable_VTjmEC8iKSAv7GO42vHU-Q_1-PuJNgR' };
 let clinicDmSession;
 function openClinicDm(host) {
   const panel = document.createElement('div');
@@ -42,11 +42,21 @@ function openClinicDm(host) {
   }
   function login() {
     view.replaceChildren(); view.className='plan-form';
-    element(view,'p','クリニックから案内されたアカウントでログインしてください。');
+    element(view,'p','登録したメールアドレスでログインしてください。初めての方はメールアドレスとパスワードを入力して「新規登録」を押してください。');
     const email=field(view,'メールアドレス','email',254), pass=field(view,'パスワード','password',256);
     button(view,'ログイン',async()=>{
       clinicDmSession=await api('/auth/v1/token?grant_type=password','POST',{email:email.value.trim(),password:pass.value});
       await contacts();
+    });
+    button(view,'新規登録',async()=>{
+      if (!email.value.trim() || !email.checkValidity() || pass.value.length < 8) throw Error('メールアドレスと8文字以上のパスワードを入力してください。');
+      const result=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),'POST',{email:email.value.trim(),password:pass.value});
+      if (result?.access_token) {
+        clinicDmSession=result;
+        await contacts();
+      } else {
+        status.textContent='確認メールが届いたらリンクを開き、この画面に戻ってログインしてください。登録済みの方はログインしてください。';
+      }
     });
   }
   async function contacts() {
