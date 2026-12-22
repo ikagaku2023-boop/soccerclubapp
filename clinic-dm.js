@@ -58,12 +58,20 @@ function openClinicDm(host) {
   const status = element(panel,'p');
   status.setAttribute('role','status');
   const view = element(panel,'div');
-  async function api(path, method='GET', data) {
+  const avatars=new Map();
+  function avatar(parent,id,name) {
+    const badge=element(parent,'i',Array.from(name || '友')[0]);
+    badge.className='dm-avatar';
+    const src=avatars.get(id);
+    if (src?.startsWith('data:image/jpeg;base64,')) {badge.replaceChildren();const img=element(badge,'img');img.alt='';img.src=src;}
+    return badge;
+  }
+  async function api(path, method='GET', data, extraHeaders={}) {
     if (clinicDmSession && clinicDmSession.expires_at*1000<=Date.now()+60000) {
       await renewDmSession();
       if (!clinicDmSession) {login();throw Error('もう一度ログインしてください。');}
     }
-    const headers = {apikey:clinicDmConfig.publishableKey, 'Content-Type':'application/json'};
+    const headers = {apikey:clinicDmConfig.publishableKey, 'Content-Type':'application/json',...extraHeaders};
     if (clinicDmSession) headers.Authorization = 'Bearer ' + clinicDmSession.access_token;
     const response = await fetch(clinicDmConfig.url + path, {method,headers,body:JSON.stringify(data),cache:'no-store'});
     if (!response.ok) {
@@ -126,6 +134,35 @@ function openClinicDm(host) {
       });
       return;
     }
+    const ownId=clinicDmSession.user.id;
+    let available=true;
+    avatars.clear();
+    try {
+      for(const row of await api('/rest/v1/clinic_avatars?select=owner,image')) avatars.set(row.owner,row.image);
+    } catch { available=false; }
+    if (!clinicDmSession) return;
+    avatar(account,ownId,profiles[0].name);
+    const picker=element(account,'label','自分のアイコン画像を選ぶ');
+    const file=element(picker,'input');file.type='file';file.accept='image/*';
+    file.disabled=!available;
+    if (!available) element(account,'p','アイコンの保存先に接続できません。設定後に一覧を更新してください。');
+    file.onchange=async()=>{
+      const photo=file.files[0];if(!photo) return;
+      file.disabled=true;
+      const url=URL.createObjectURL(photo);
+      try {
+        const img=new Image();img.src=url;await img.decode();
+        const size=Math.min(img.naturalWidth,img.naturalHeight);
+        const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,160,160);
+        ctx.drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,160,160);
+        const image=canvas.toDataURL('image/jpeg',0.82);
+        await api('/rest/v1/clinic_avatars?on_conflict=owner','POST',{owner:ownId,image},{Prefer:'resolution=merge-duplicates'});
+        avatars.set(ownId,image);account.querySelector('.dm-avatar').remove();picker.before(avatar(account,ownId,profiles[0].name));
+        status.textContent='アイコンを保存しました。';
+      } catch {status.textContent='画像を保存できませんでした。接続を確認するか、別の写真を選んでください。';}
+      finally {URL.revokeObjectURL(url);file.disabled=false;file.value='';}
+    };
     const add=element(view,'details');
     element(add,'summary','＋ フレンド追加');
     add.open=!!scannedFriendCode() || !links.length;
@@ -174,7 +211,7 @@ function openClinicDm(host) {
       if (f.approved) {
         const item=button(view,'',()=>chat(f,name));
         item.className='dm-contact';
-        element(item,'i',Array.from(name || '友')[0]);
+        avatar(item,incoming ? f.patient : f.doctor,name);
         element(item,'strong',name);
         const time=element(item,'time');
         const snippet=element(item,'small','会話を開く');
@@ -194,6 +231,7 @@ function openClinicDm(host) {
     const room=element(view,'section'); room.className='dm-room';
     const head=element(room,'header');
     button(head,'‹ 一覧',contacts);
+    avatar(head,f.patient===clinicDmSession.user.id ? f.doctor : f.patient,name);
     element(head,'strong',name);
     const log=element(room,'div'); log.className='dm-thread'; log.setAttribute('aria-label','会話履歴');
     const compose=element(room,'div'); compose.className='dm-compose';
