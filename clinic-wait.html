@@ -178,10 +178,25 @@
 .dm-row time {color:#53665c;font-size:11px;margin:2px 4px}
 .dm-compose textarea {flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;font:inherit}
 .dm-compose button {background:#285e4b;color:white}
+.sheet:has(.dm-panel) {background:#172729;color:#eff8f4;color-scheme:dark}
+.sheet:has(.dm-panel) .sheet-header {border-color:#374b4c}
+.dm-panel {color:#eff8f4}
+.dm-panel .quiz-choice,.dm-panel details,.sheet:has(.dm-panel) .sheet-back {background:#253b3c;color:#ecf6f2;border-color:#425655;border-radius:12px}
+.dm-panel input,.dm-panel textarea {background:#263a3c!important;color:#f4faf7!important;border-color:#657c78!important}
+.dm-contact {display:grid;width:100%;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:12px 6px;text-align:left;color:inherit;background:transparent;border:0;border-bottom:1px solid #405352;font:inherit;cursor:pointer}
+.dm-contact i {grid-row:span 2;display:grid;place-items:center;background:#39615b;width:42px;height:42px;border-radius:50%;font-style:normal}
+.dm-contact small {grid-column:2/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-contact small,.dm-contact time,.dm-row time,.dm-thread small {color:#b9ceca}
+.dm-contact time {font-size:11px}
+.dm-room {background:#132123;color:#eff8f4}
+.dm-room header,.dm-compose {background:#223436}
+.dm-row span {background:#304446;color:white}
+.dm-row.mine span {background:#a8e5c8;color:#12382b}
+.dm-compose button {background:#a8e5c8;color:#12382b}
 </style>
 <script defer src="skin-forecast.js"></script>
 <script defer src="clinic-qrcode.js"></script>
-<script defer src="clinic-dm.js?v=talk-2"></script>
+<script defer src="clinic-dm.js?v=night-3"></script>
 <script defer src="clinic-calendar.js"></script>
 <script defer src="clinic-visit.js?v=medicine-guide-5"></script>
 </head>
