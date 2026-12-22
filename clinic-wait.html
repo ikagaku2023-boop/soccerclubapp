@@ -194,10 +194,16 @@
 .dm-row.mine span {background:#a8e5c8;color:#12382b}
 .dm-compose button {background:#a8e5c8;color:#12382b}
 .dm-avatar {display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;width:40px;height:40px;background:#39615b;color:white;font-style:normal;flex:none}.dm-avatar img {width:100%;height:100%;object-fit:cover}.dm-panel details>.dm-avatar {margin:10px}
+.dm-row,.dm-row.mine {flex-direction:row;align-items:flex-start;gap:7px}
+.dm-row.mine {flex-direction:row-reverse}
+.dm-row .dm-avatar {width:30px;height:30px;font-size:13px}
+.dm-message {display:flex;min-width:0;max-width:80%;flex-direction:column;align-items:flex-start}
+.dm-row.mine .dm-message {align-items:flex-end}
+.dm-message span {max-width:100%}
 </style>
 <script defer src="skin-forecast.js"></script>
 <script defer src="clinic-qrcode.js"></script>
-<script defer src="clinic-dm.js?v=avatar-1"></script>
+<script defer src="clinic-dm.js?v=read-1"></script>
 <script defer src="clinic-calendar.js"></script>
 <script defer src="clinic-visit.js?v=medicine-guide-5"></script>
 </head>
