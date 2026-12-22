@@ -8,7 +8,7 @@ function scannedFriendCode() {
 let clinicDmSession;
 function openClinicDm(host) {
   const panel = document.createElement('div');
-  panel.className = 'visit-panel';
+  panel.className = 'visit-panel dm-panel';
   host.replaceChildren(panel);
   function element(parent, tag, value) {
     const node = document.createElement(tag);
@@ -45,29 +45,38 @@ function openClinicDm(host) {
     const input=element(wrap,'input'); input.type=type; input.maxLength=limit;
     return input;
   }
-  function login() {
+  function login(register=false) {
     view.replaceChildren(); view.className='plan-form';
-    element(view,'p','登録したメールアドレスでログインしてください。初めての方はメールアドレスとパスワードを入力して「新規登録」を押してください。');
+    element(view,'h3',register?'アカウントを作る':'フレンドDMにログイン');
+    const nick=register ? field(view,'表示名','text',80) : null;
     const email=field(view,'メールアドレス','email',254), pass=field(view,'パスワード','password',256);
-    button(view,'ログイン',async()=>{
+    email.autocomplete='email'; pass.autocomplete=register?'new-password':'current-password';
+    if (!register) button(view,'ログイン',async()=>{
       clinicDmSession=await api('/auth/v1/token?grant_type=password','POST',{email:email.value.trim(),password:pass.value});
       await contacts();
     });
-    button(view,'新規登録',async()=>{
+    if (register) button(view,'登録する',async()=>{
+      if (!nick.value.trim()) throw Error('表示名を入力してください。');
       if (!email.value.trim() || !email.checkValidity() || pass.value.length < 8) throw Error('メールアドレスと8文字以上のパスワードを入力してください。');
-      const result=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),'POST',{email:email.value.trim(),password:pass.value});
+      const result=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),'POST',{email:email.value.trim(),password:pass.value,data:{dm_name:nick.value.trim()}});
       if (result?.access_token) {
         clinicDmSession=result;
         await contacts();
       } else {
+        login();
         status.textContent='確認メールが届いたらリンクを開き、この画面に戻ってログインしてください。登録済みの方はログインしてください。';
       }
     });
+    button(view,register?'ログインに戻る':'初めての方はこちら',()=>login(!register));
   }
   async function contacts() {
     const [profiles,links]=await Promise.all([api('/rest/v1/clinic_profiles?select=name,friend_code'),api('/rest/v1/clinic_friends?select=*')]);
     view.replaceChildren();
     button(view,'ログアウト',async()=>{try { await api('/auth/v1/logout','POST'); } finally {clinicDmSession=null;login();} });
+    if (!profiles.length && clinicDmSession.user.user_metadata?.dm_name) {
+      await api('/rest/v1/clinic_profiles','POST',{name:clinicDmSession.user.user_metadata.dm_name.slice(0,80)});
+      return contacts();
+    }
     if (!profiles.length) {
       const name=field(view,'フレンドに表示する名前','text',80);
       button(view,'フレンドコードを作る',async()=>{
@@ -76,9 +85,19 @@ function openClinicDm(host) {
       });
       return;
     }
-    const mine=field(view,'自分のフレンドコード（相手に共有）','text',36);
+    const add=element(view,'details');
+    element(add,'summary','＋ フレンド追加');
+    add.open=!!scannedFriendCode() || !links.length;
+    button(add,'招待リンクを共有',async()=>{
+      const url=new URL(location.pathname,location.origin);
+      url.hash='friend='+profiles[0].friend_code;
+      if (navigator.share) {
+        try {await navigator.share({title:'フレンドDMへの招待',url:url.href});} catch(e){if(e.name!=='AbortError') throw e;}
+      } else {await navigator.clipboard.writeText(url.href);status.textContent='招待リンクをコピーしました。';}
+    });
+    const mine=field(add,'自分のフレンドコード（相手に共有）','text',36);
     mine.readOnly=true; mine.value=profiles[0].friend_code; mine.onclick=()=>mine.select();
-    const qrPanel=element(view,'details');
+    const qrPanel=element(add,'details');
     element(qrPanel,'summary','自分のフレンドQRコードを表示');
     element(qrPanel,'p','相手のスマホのカメラで読み取ってください。');
     qrPanel.ontoggle=()=>{
@@ -93,12 +112,12 @@ function openClinicDm(host) {
       image.style.cssText='display:block;width:260px;max-width:100%;height:auto;margin:auto;image-rendering:pixelated';
       image.src=qr.createDataURL(6,24);
     };
-    const code=field(view,'相手のフレンドコード','text',40);
+    const code=field(add,'相手のフレンドコード','text',40);
     if (scannedFriendCode()) {
       code.value=scannedFriendCode();
-      element(view,'p','QRコードから入力しました。登録するには「フレンド申請」を押してください。');
+      element(add,'p','QRコードから入力しました。登録するには「フレンド申請」を押してください。');
     }
-    button(view,'フレンド申請',async()=>{
+    button(add,'フレンド申請',async()=>{
       const value=code.value.trim().toLowerCase();
       if (!friendCodePattern.test(value) || value===mine.value) throw Error('相手のフレンドコードを確認してください。');
       await api('/rest/v1/rpc/clinic_request_friend','POST',{code:value});
@@ -117,15 +136,49 @@ function openClinicDm(host) {
     }
   }
   async function chat(f,name) {
-    const messages=await api('/rest/v1/clinic_messages?friendship=eq.'+f.id+'&order=created_at.desc,id.desc&limit=100');
-    view.replaceChildren();button(view,'フレンド一覧へ',contacts);
-    element(view,'h3',name+' さんとのDM');
-    element(view,'p','最新100件を表示します。急ぎの相談はクリニックへ電話してください。');
-    for(const m of messages.reverse()) element(view,'p',(m.sender===clinicDmSession.user.id?'自分':name)+' · '+new Date(m.created_at).toLocaleString('ja-JP')+'　'+m.body);
-    const label=element(view,'label','メッセージ');
-    const draft=element(label,'textarea'); draft.maxLength=2000;
-    button(view,'送信',async()=>{if (!draft.value.trim()) throw Error('メッセージを入力してください。');await api('/rest/v1/clinic_messages','POST',{friendship:f.id,body:draft.value.trim()});draft.value='';await chat(f,name);});
-    button(view,'新着を確認',async()=>{const value=draft.value;await chat(f,name);view.querySelector('textarea').value=value;});
+    view.replaceChildren();
+    const room=element(view,'section'); room.className='dm-room';
+    const head=element(room,'header');
+    button(head,'‹ 一覧',contacts);
+    element(head,'strong',name);
+    const log=element(room,'div'); log.className='dm-thread'; log.setAttribute('aria-label','会話履歴');
+    const compose=element(room,'div'); compose.className='dm-compose';
+    const draft=element(compose,'textarea'); draft.maxLength=2000; draft.rows=1;
+    draft.placeholder='メッセージを入力'; draft.setAttribute('aria-label',draft.placeholder);
+    let sequence=0, last='';
+    async function refresh() {
+      const request=++sequence;
+      const rows=await api('/rest/v1/clinic_messages?friendship=eq.'+f.id+'&order=created_at.desc,id.desc&limit=100');
+      if (!room.isConnected || request!==sequence) return;
+      const key=rows.map(row=>row.id).join(',') || 'empty';
+      if (key===last) return;
+      const atEnd=!last || log.scrollHeight-log.scrollTop-log.clientHeight<60;
+      last=key;log.replaceChildren();
+      if (!rows.length) element(log,'p','最初のメッセージを送ってみましょう。');
+      let day='';
+      for(const m of rows.reverse()){
+        const date=new Date(m.created_at);
+        const label=date.toLocaleDateString('ja-JP');
+        if(label!==day){element(log,'small',label);day=label;}
+        const row=element(log,'div');row.className='dm-row'+(m.sender===clinicDmSession.user.id?' mine':'');
+        element(row,'span',m.body);
+        element(row,'time',date.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
+      }
+      if(atEnd) log.scrollTop=log.scrollHeight;
+    }
+    button(compose,'送信',async()=>{
+      const body=draft.value.trim();
+      if (!body) return;
+      await api('/rest/v1/clinic_messages','POST',{friendship:f.id,body});
+      if(draft.value.trim()===body) draft.value='';
+      await refresh();log.scrollTop=log.scrollHeight;
+    });
+    async function poll() {
+      if(!room.isConnected || !panel.closest('.overlay.open')) return;
+      try {if(!document.hidden) await refresh();} catch(e){status.textContent=e.message;}
+      if(room.isConnected) setTimeout(poll,4000);
+    }
+    await poll();
   }
   if (clinicDmSession) contacts().catch(e=>status.textContent=e.message); else login();
 }
