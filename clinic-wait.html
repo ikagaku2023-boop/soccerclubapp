@@ -159,6 +159,9 @@
 }
 .sheet-back span { font-size:22px; line-height:1; }
 .sheet-content { width:100%; max-width:600px; align-self:center; }
+.header-dm { display:flex; align-items:center; gap:10px; }
+.dm-shortcut { width:46px; height:46px; display:grid; place-items:center; background:#303b38; color:white; border:0; border-radius:16px; cursor:pointer; }
+.dm-shortcut:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
 </style>
 <script defer src="skin-forecast.js"></script>
 <script defer src="clinic-dm.js"></script>
@@ -166,7 +169,7 @@
 <script defer src="clinic-visit.js?v=medicine-guide-5"></script>
 </head>
 <body><div class="app">
-<header class="header"><div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>まち時間</div><span class="clinic">みどりクリニック</span></header>
+<header class="header"><div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>まち時間</div><div class="header-dm"><span class="clinic">みどりクリニック</span><button class="dm-shortcut" type="button" data-info="先生とのDM" aria-label="先生とのDMを開く" aria-haspopup="dialog"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 4.5h16.8c1 0 1.6 1 .99 1.86l-9.3 14c-.56.84-1.84.61-2.1-.37l-1.8-6.75-5.44-6.78c-.65-.8-.08-1.96.85-1.96Z"/><path d="m8.2 13.24 7.9-5.03"/></svg></button></div></header>
 <main>
 <section class="wait-card" aria-labelledby="wait-title">
   <div class="wait-header">
