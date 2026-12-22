@@ -5,7 +5,41 @@ function scannedFriendCode() {
   const value = new URLSearchParams(location.hash.slice(1)).get('friend') || '';
   return friendCodePattern.test(value) ? value : '';
 }
-let clinicDmSession;
+const dmStorageKey = 'clinic-dm-session-v1';
+function readDmSession() {
+  try { return JSON.parse(localStorage.getItem(dmStorageKey)); } catch { return null; }
+}
+let clinicDmSession = readDmSession();
+function saveDmSession(session) {
+  clinicDmSession = session;
+  if (session) localStorage.setItem(dmStorageKey,JSON.stringify(session));
+  else localStorage.removeItem(dmStorageKey);
+}
+window.addEventListener('storage',event=>{
+  if (event.key!==dmStorageKey && event.key!==null) return;
+  const previous=clinicDmSession?.user?.id;
+  clinicDmSession=readDmSession();
+  if(previous!==clinicDmSession?.user?.id && document.querySelector('.overlay.open .dm-panel'))
+    openClinicDm(document.querySelector('#sheet-content'));
+});
+let dmRefresh;
+async function renewDmSession() {
+  const refresh=async()=>{
+    const session=readDmSession();
+    if (!session) {clinicDmSession=null;return;}
+    if (session.expires_at*1000>Date.now()+60000) {clinicDmSession=session;return;}
+    const r=await fetch(clinicDmConfig.url+'/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',headers:{apikey:clinicDmConfig.publishableKey,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:session.refresh_token})
+    });
+    if (readDmSession()?.refresh_token!==session.refresh_token) {clinicDmSession=readDmSession();return;}
+    if (r.ok) saveDmSession(await r.json());
+    else if ([400,401,403].includes(r.status)) saveDmSession(null);
+    else throw Error('接続できません。時間をおいて再度お試しください。');
+  };
+  if (!dmRefresh) dmRefresh=(navigator.locks ? navigator.locks.request(dmStorageKey,refresh) : refresh()).finally(()=>{dmRefresh=null;});
+  await dmRefresh;
+}
 function openClinicDm(host) {
   const panel = document.createElement('div');
   panel.className = 'visit-panel dm-panel';
@@ -25,11 +59,15 @@ function openClinicDm(host) {
   status.setAttribute('role','status');
   const view = element(panel,'div');
   async function api(path, method='GET', data) {
+    if (clinicDmSession && clinicDmSession.expires_at*1000<=Date.now()+60000) {
+      await renewDmSession();
+      if (!clinicDmSession) {login();throw Error('もう一度ログインしてください。');}
+    }
     const headers = {apikey:clinicDmConfig.publishableKey, 'Content-Type':'application/json'};
     if (clinicDmSession) headers.Authorization = 'Bearer ' + clinicDmSession.access_token;
     const response = await fetch(clinicDmConfig.url + path, {method,headers,body:JSON.stringify(data),cache:'no-store'});
     if (!response.ok) {
-      if (response.status === 401 && clinicDmSession) { clinicDmSession = null; login(); }
+      if (response.status === 401 && clinicDmSession) { saveDmSession(null); login(); }
       throw Error(response.status === 409 ? '申請済みです。更新して確認してください。' : '操作できませんでした。ログイン情報と接続状況を確認してください。');
     }
     const text = await response.text();
@@ -39,6 +77,7 @@ function openClinicDm(host) {
     const b = element(parent,'button',label);
     b.type='button'; b.className='quiz-choice';
     b.onclick=async()=>{ b.disabled=true; status.textContent=''; try { await action(); } catch(e){status.textContent=e.message;} finally {b.disabled=false;} };
+    return b;
   }
   function field(parent,label,type,limit) {
     const wrap=element(parent,'label',label);
@@ -52,7 +91,7 @@ function openClinicDm(host) {
     const email=field(view,'メールアドレス','email',254), pass=field(view,'パスワード','password',256);
     email.autocomplete='email'; pass.autocomplete=register?'new-password':'current-password';
     if (!register) button(view,'ログイン',async()=>{
-      clinicDmSession=await api('/auth/v1/token?grant_type=password','POST',{email:email.value.trim(),password:pass.value});
+      saveDmSession(await api('/auth/v1/token?grant_type=password','POST',{email:email.value.trim(),password:pass.value}));
       await contacts();
     });
     if (register) button(view,'登録する',async()=>{
@@ -60,7 +99,7 @@ function openClinicDm(host) {
       if (!email.value.trim() || !email.checkValidity() || pass.value.length < 8) throw Error('メールアドレスと8文字以上のパスワードを入力してください。');
       const result=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),'POST',{email:email.value.trim(),password:pass.value,data:{dm_name:nick.value.trim()}});
       if (result?.access_token) {
-        clinicDmSession=result;
+        saveDmSession(result);
         await contacts();
       } else {
         login();
@@ -72,7 +111,9 @@ function openClinicDm(host) {
   async function contacts() {
     const [profiles,links]=await Promise.all([api('/rest/v1/clinic_profiles?select=name,friend_code'),api('/rest/v1/clinic_friends?select=*')]);
     view.replaceChildren();
-    button(view,'ログアウト',async()=>{try { await api('/auth/v1/logout','POST'); } finally {clinicDmSession=null;login();} });
+    const account=element(view,'details');
+    element(account,'summary','アカウント');
+    button(account,'ログアウト',async()=>{try { await api('/auth/v1/logout','POST'); } finally {saveDmSession(null);login();} });
     if (!profiles.length && clinicDmSession.user.user_metadata?.dm_name) {
       await api('/rest/v1/clinic_profiles','POST',{name:clinicDmSession.user.user_metadata.dm_name.slice(0,80)});
       return contacts();
@@ -125,12 +166,25 @@ function openClinicDm(host) {
       await contacts();
     });
     button(view,'一覧を更新',contacts);
-    element(view,'h3','フレンド');
+    element(view,'h3','トーク一覧');
     if (!links.length) element(view,'p','まだフレンド申請はありません。');
     for (const f of links) {
       const incoming=f.doctor===clinicDmSession.user.id;
       const name=incoming ? f.patient_name : f.recipient_name;
-      if (f.approved) button(view,name+' さんとのDM',()=>chat(f,name));
+      if (f.approved) {
+        const item=button(view,'',()=>chat(f,name));
+        item.className='dm-contact';
+        element(item,'i',Array.from(name || '友')[0]);
+        element(item,'strong',name);
+        const time=element(item,'time');
+        const snippet=element(item,'small','会話を開く');
+        api('/rest/v1/clinic_messages?select=created_at,body&friendship=eq.'+f.id+'&order=created_at.desc,id.desc&limit=1').then(([latest])=>{
+          if (!latest) return;
+          snippet.textContent=latest.body;
+          const date=new Date(latest.created_at);
+          time.textContent=date.toDateString()===new Date().toDateString()?date.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):date.toLocaleDateString('ja-JP');
+        }).catch(()=>{});
+      }
       else if (incoming) button(view,name+' さんの申請を承認',async()=>{await api('/rest/v1/clinic_friends?id=eq.'+f.id,'PATCH',{approved:true});await contacts();});
       else element(view,'p',name+' さんの承認待ち');
     }
